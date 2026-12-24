@@ -1,0 +1,145 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: connector-config
+  namespace: kube-system
+data:
+  connector.yaml: |
+    id: connector@<public domain of cluster>
+    consumer:
+       host: 0.0.0.0
+       port: 8080
+       endpoint: "/.well-known/openc2"
+       encoding: "json"
+       transfer: "http"
+       transfer_options:
+          http_server: "gunicorn"
+    configs: "/actuators-config"
+
+    logger:
+       version: 1
+       disable_existing_loggers: false
+       propagate: true
+       formatters:
+          otupy:
+             (): otupy.LogFormatter
+             datetime: True
+             name: True
+       handlers:
+          console:
+             class: logging.StreamHandler
+             formatter: otupy
+             level: DEBUG
+             filters: Null
+       root:
+          handlers: [console]
+          level: DEBUG
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: xbom-config
+  namespace: kube-system
+  labels:
+    role: actuator
+data:
+  xbom-kubernetes.yaml: |
+    xbom-kubernetes-<cluster name>:
+      actuator: "xbom-kubernetes"
+      profile: "x-xbom"
+      owner: "<owner>"
+      specifiers:
+        domain: null
+        asset_id: "xbom-kubernetes-<cluster name>"
+      auth:
+        api_key: "<secret>"
+        host: "https://<ip of cluster>:6443"
+      config:
+        dns: "<internal dns domain of cluster>"
+        cacert: "/etc/ssl/certs/kubernetes.crt"
+        cni:
+          cluster-cidr: "<pod network cidr>"
+          service-cluster-ip-range: "<service network cidr>"
+        namespaces:
+          - my5gtestbed
+      peers:
+        - service_name: kubernetes-networkpolicies
+          service_sid: "netfun:fw/<internal dns domain of peer cluster>/None/kubernetes-networkpolicies@None"
+          consumer:
+            host: "<hostname of peer>"
+            port: 30980
+            profile: "slpf"
+            actuator:
+              asset_id: "np"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kubernetes-ca-cert
+  namespace: kube-system
+  labels:
+    role: actuator
+data:
+  kubernetes.crt: |
+    -----BEGIN CERTIFICATE-----
+    <ca certificate of cluster>
+    -----END CERTIFICATE-----
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: xbom-actuator
+  namespace: kube-system
+  labels:
+    role: actuator
+spec:
+  type: NodePort
+  ports:
+  - name: control
+    port: 8080
+    protocol: TCP
+    nodePort: 30980
+  selector:
+    role: actuator
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: xbom-actuator
+  namespace: kube-system
+spec:
+  replicas: 1
+  serviceName: "xbom-actuator"
+  selector:
+    matchLabels:
+      role: actuator
+  template:
+    metadata:
+      labels:
+        role: actuator
+    spec:
+      containers:
+        - name: xbom-actuator
+          image: ghcr.io/mattereppe/connector:latest
+          imagePullPolicy: Always
+          command: ["python3", "connector.py","-c","/config/connector.yaml"]
+#          command: ["/bin/bash","-c","sleep 36600"]
+          volumeMounts:
+          - name: connector-configmap-volume
+            mountPath: /config/
+          - name: xbom-configmap-volume
+            mountPath: /actuators-config/xbom-kubernets.yaml
+            subPath: xbom-kubernetes.yaml
+          - name: kubernetes-cacert-volume
+            mountPath: /etc/ssl/certs/kubernetes.crt
+            subPath: kubernetes.crt
+      volumes:
+        - name: connector-configmap-volume
+          configMap:
+            name: connector-config
+        - name: xbom-configmap-volume
+          configMap:
+            name: xbom-config
+        - name: kubernetes-cacert-volume
+          configMap:
+            name: kubernetes-ca-cert
