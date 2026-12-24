@@ -12,11 +12,11 @@ data:
     xbom_format: "ctxd" # Allowed values: "ctxd", "cyclonedx"
     xbom_encoding: "json" # Allowed values: "json", "yaml", "cbor", "xml" (might not be supported by implementations)
     publishers:
-      file: 
-        name: "onesource.txt"
+      file:
+        name: "<output file name>"
       kafka:
         bootstrap:
-          - host: 'kafka-broker-0.intra.miranda.onesource.pt'
+          - host: '<hostname of kafka broker>'
             port: 9093
         topic: "ctxd"
     #  security_protocol: "SSL"
@@ -55,12 +55,12 @@ spec:
   ports:
   - name: control
     port: 80
-    protocol: TCP    
+    protocol: TCP
     nodePort: 30980
   selector:
-    role: discovery    
+    role: discovery
 ---
-apiVersion: apps/v1 
+apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: discovery
@@ -79,9 +79,7 @@ spec:
         - name: discovery
           image: ghcr.io/mattereppe/discovery:latest
           imagePullPolicy: Always
-#          command: ["python3", "discovery.py", "-c", "/config/discovery.yaml"]
           command: ["python3", "discovery.py", "-c", "/config/discovery.yaml", "--api", "--host", "0.0.0.0", "--port", "80"]
-#          command: ["/bin/bash","-c","sleep 36600"]
           volumeMounts:
           - name: discovery-configmap-volume
             mountPath: /config/
@@ -89,4 +87,3 @@ spec:
         - name: discovery-configmap-volume
           configMap:
             name: discovery-config
-
