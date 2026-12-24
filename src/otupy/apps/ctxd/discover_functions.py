@@ -92,7 +92,7 @@ def discovery(config):
 	"""
 	try:
 		# Empty xbom used to collect all xboms from the actuators
-		xboms = Xbom.get( config.get("xbom_format", DEFAULT_XBOM_FORMAT) )()
+		xboms = Xbom.get( xbom.XbomFormat[config.get("xbom_format", DEFAULT_XBOM_FORMAT.value)] )()
 		xboms.create()
 	except:
 		xboms = None
@@ -160,7 +160,7 @@ def discovery(config):
 		logger.info("Discoverying %s took: %s", root['actuator']['asset_id'], discovery_service_time)
 
 	if xboms:
-		publish_data(config, xboms.serialize(config.get("xbom_encoding", DEFAULT_XBOM_ENCODING)))
+		publish_data(config, xboms.serialize( xbom.XbomEncoding[config.get("xbom_encoding", DEFAULT_XBOM_ENCODING.value)]))
 	discovery_time = datetime.datetime.now().timestamp() - start_discovery
 	logger.info("Discovery took: %s", discovery_time)
 
