@@ -56,6 +56,7 @@
 	The Connector can be integrated into deployment into Kubernetes clusters. Below there are specific instructions for typical use cases:
 
 	- deploy an :doc:`XBOM actuator </manifests/xbom-kubernetes>` as part of a Kubernetes cluster to discover one or more namespaces;
+	- an example of how to integrate the MIRANDA Connector into an existing application (`5G testbed repository <https://github.com/mattereppe/cloud-native-5g-testbed/tree/connector>`_).
 
 
 	Code reference
