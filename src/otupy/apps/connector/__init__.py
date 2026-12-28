@@ -17,6 +17,9 @@
 
 		docker run --rm -v ./config:/config -p 8080:8080 --name connector -d ghcr.io/mattereppe/connector:latest
 
+	For the Kubernetes XBOM actuator, a manifest file is available for deployment in a Kubernetes cluster. See 
+	the specific instructions.
+
 
 	Configuration
 	-------------
@@ -37,7 +40,7 @@
 	- ``actuator``: the identifier of the actuator class (it is not the class name, but an identifier used to register it in otupy (see the ``@actuator`` decorator)
 	- ``profile``: namespace identifier of the implemented profile (this might be necessary for actuators that implement multiple profiles
 
-	See the documentation of specific actuators to know additional configuration.
+	See the documentation of specific `actuators <https://otupy.readthedocs.io/en/stable/_autosummary/otupy.actuators.html>`__ to know additional configuration.
 
 	Run
 	---
@@ -45,6 +48,15 @@
 	Run the connector: ::
 		
 		python3 connector.py [-c | --config  <config.yaml>]
+
+
+	Kubernetes deployments
+	----------------------
+
+	The Connector can be integrated into deployment into Kubernetes clusters. Below there are specific instructions for typical use cases:
+
+	- deploy an :doc:`XBOM actuator </manifests/xbom-kubernetes>` as part of a Kubernetes cluster to discover one or more namespaces;
+	- embed :doc:`monitoring actuators </manifests/discovery-kubernetes>` inside an existing application as part of its deployment.
 
 
 	Code reference
