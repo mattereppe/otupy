@@ -56,7 +56,6 @@
 	The Connector can be integrated into deployment into Kubernetes clusters. Below there are specific instructions for typical use cases:
 
 	- deploy an :doc:`XBOM actuator </manifests/xbom-kubernetes>` as part of a Kubernetes cluster to discover one or more namespaces;
-	- embed :doc:`monitoring actuators </manifests/discovery-kubernetes>` inside an existing application as part of its deployment.
 
 
 	Code reference
