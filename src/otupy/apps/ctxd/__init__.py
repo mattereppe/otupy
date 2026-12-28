@@ -13,6 +13,8 @@
 	To run the discovery, either download the source code or install from ``PyPI`` (see 
 	`setup <https://otupy.readthedocs.io/en/latest/download.html#download-and-setup>`__).
 
+	If your want to run the discovery service in a Kubernetes cluster, follow these :doc:`specific instructions </manifests/discovery-kubernetes>`.
+
 
 
 	Configuration
