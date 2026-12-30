@@ -37,7 +37,7 @@ class Xbom(ABC):
 		_XBOM_FORMAT_REGISTRY[cls.format] = cls
 
 	@staticmethod
-	def get(format: XbomFormat):
+	def getClass(format: XbomFormat):
 		""" Get the Xbom class
 
 			Returns the class corresponding to the required format.

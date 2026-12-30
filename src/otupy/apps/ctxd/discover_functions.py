@@ -92,7 +92,7 @@ def discovery(config):
 	"""
 	try:
 		# Empty xbom used to collect all xboms from the actuators
-		xboms = Xbom.get( xbom.XbomFormat[config.get("xbom_format", DEFAULT_XBOM_FORMAT.value)] )()
+		xboms = Xbom.getClass( xbom.XbomFormat[config.get("xbom_format", DEFAULT_XBOM_FORMAT.value)] )()
 		xboms.create()
 	except:
 		xboms = None
@@ -136,13 +136,12 @@ def discovery(config):
 
 				try:
 					for b in boms:
-						xbom_raw = Xbom.get(xbom_format)()
+						xbom_raw = Xbom.getClass(xbom_format)()
 						# This is mostly necessary to deserialize and load the content, 
 						# so we can proceed with merging
 						xbom_data = xbom_raw.deserialize(b, xbom_encoding)
 						logger.debug("Bom data:\n%s", xbom_raw.summary())
 						if xboms: 
-							print("type: ", type(xboms))
 							xboms.merge(xbom_raw)
 						else:
 							publish_data(config, b)

@@ -322,7 +322,7 @@ class XBOMActuator:
 		# Create the xbom
 		format = cmd.args.get('format', DEFAULT_XBOM_FORMAT.name)
 		logger.debug("Creating xbom %s", format)
-		bom = otupy.models.xbom.Xbom.get(format)()
+		bom = otupy.models.xbom.Xbom.getClass(format)()
 		logger.debug("Creating xbom with %s", type(bom))
 		if not bom:
 			logger.error("Unsupported xbom format: %s", format)
