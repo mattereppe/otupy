@@ -1,0 +1,61 @@
+xbom-file-example:
+  actuator: "xbom-file"
+  profile: "x-xbom"
+  owner: "demo"
+  specifiers:
+    domain: null
+    asset_id: "xbom-file-webserver"
+  services:
+    - name:
+        local: 'Web API'
+      sid:
+        type: 'api'
+        name: 'webserver'
+      type:
+        api:
+          name: "Website"
+          description: "Fake website"
+          provider: "acme.com"
+  links:
+    - sid:
+        type: 'api'
+        name: 'webserver'
+      description: 'Web server API of the httpbin server'
+      link_type: 'hosting'
+      role: 'guest'
+      peers:
+        - sid:
+            type: 'app' 
+            domain: 'k8s.tnt-lab.local' 
+            namespace: 'my5gtestebd'
+            name: 'http' 
+#            version: 'latest'
+          role: 'host'
+          consumer: 
+            host: '127.0.0.1'
+            port: 8080
+            profile: "x-xbom"
+            actuator: 
+              asset_id: 'xbom-kubernetes-tntlab'
+    - sid:
+        type: 'app'
+        domain: 'k8s.tnt-lab.local' 
+        namespace: 'my5gtestebd'
+        name: 'http' 
+      description: 'MIRANDA connector'
+      link_type: 'protecting'
+      role: 'protected'
+      peers:
+        - sid:
+            type: 'app'
+            subtype: 'sec'
+            namespace: 'my5gtestbed'
+            domain: 'k8s.tnt-lab.local' 
+            name: 'http'
+          role: 'protect'
+          consumer:
+            host: '130.251.17.131'
+            port: 30080
+            profile: 'x-fclm'
+            actuator:
+                asset_id: 'fclm-filebeat'
