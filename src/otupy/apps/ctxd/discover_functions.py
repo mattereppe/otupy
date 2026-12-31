@@ -90,14 +90,21 @@ def discovery(config):
 		:param config: A dictionary reporting the known list of services to discover.
 		:return: None. Data are directly inserted in the output sinks.
 	"""
+	merge = config.get("xbom_merge", False)
+	if merge:
+		logger.info("Bom merging enabled: returning single bom")
+		version = config.get("xbom_version", 1)
+		logger.info("Starting from version: %s", str(version))
+	else:
+		logger.info("Bom merging disabled: returning individual boms")
 	try:
 		# Empty xbom used to collect all xboms from the actuators
-		xboms = Xbom.get( xbom.XbomFormat[config.get("xbom_format", DEFAULT_XBOM_FORMAT.value)] )()
-		xboms.create()
+		xboms = Xbom.getClass( xbom.XbomFormat[config.get("xbom_format", DEFAULT_XBOM_FORMAT.value)] )()
 	except:
 		xboms = None
 		logger.error("Unable to create xbom collector, format: ", config.get("xbom_format", DEFAULT_XBOM_FORMAT))
 		logger.error("Returning individual boms")
+		merge = False
 
 	queried_consumers = []
 	producer_name=config.get('name','Discovery')
@@ -135,22 +142,22 @@ def discovery(config):
 				logger.debug("%s", boms)
 
 				try:
-					for b in boms:
-						xbom_raw = Xbom.get(xbom_format)()
-						# This is mostly necessary to deserialize and load the content, 
-						# so we can proceed with merging
-						xbom_data = xbom_raw.deserialize(b, xbom_encoding)
-						logger.debug("Bom data:\n%s", xbom_raw.summary())
-						if xboms: 
-							print("type: ", type(xboms))
-							xboms.merge(xbom_raw)
-						else:
+					# Remind: multiple boms may be present, even if the current actuator only send one bom
+					xbom_raw = Xbom.getClass(xbom_format)()
+					# This is mostly necessary to deserialize and load the content, 
+					# so we can proceed with merging
+					xbom_raw.deserialize(boms, xbom_encoding)
+					logger.debug("Bom data:\n%s", xbom_raw.summary())
+					if merge: 
+						xboms.add(xbom_raw)
+					else:
+						for b in boms:
 							publish_data(config, b)
 				except Exception as e:
 					logger.error("Unable to load and merge bom: %s", e)
 
 				if config['recursive']:
-					consumers += xbom_raw.get_consumers()
+					consumers += xbom_raw.get_refs()
 
 			else:
 				logger.warning("No links returned for %s", get_consumer_short(consumer))
@@ -159,8 +166,10 @@ def discovery(config):
 		discovery_service_time = datetime.datetime.now().timestamp() - start_discovery_service
 		logger.info("Discoverying %s took: %s", root['actuator']['asset_id'], discovery_service_time)
 
-	if xboms:
-		publish_data(config, xboms.serialize( xbom.XbomEncoding[config.get("xbom_encoding", DEFAULT_XBOM_ENCODING.value)]))
+	if merge:
+		xboms.merge(creator=producer_name, timestamp=datetime.datetime.now().timestamp(), version=version)
+		publish_data(config, xboms.serialize( xbom.XbomEncoding[config.get("xbom_encoding", DEFAULT_XBOM_ENCODING.value)])[0])
+		config['xbom_version'] += 1
 	discovery_time = datetime.datetime.now().timestamp() - start_discovery
 	logger.info("Discovery took: %s", discovery_time)
 
@@ -225,6 +234,7 @@ def start_discovery(config: dict, event: Event = None):
 	# Set loop and frequency of the discovery process
 	repeat_discovery = loop(config['loop'],config['frequency'],event)(discovery)
 	repeat_discovery(config)
+
 
 def get_consumer_short(consumer: dict):
 	""" Return a short id for the consumer

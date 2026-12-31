@@ -124,11 +124,17 @@ class XBOMKubernetesActuator(XBOMActuator):
 		"""
 		logger.debug("Discovering services...")
 		self._discover_k8s_cloud()
+		logger.debug("Got cloud service")
 		self._discover_k8s_services()
+		logger.debug("Got k8s services")
 		self._discover_k8s_pods()
+		logger.debug("Got k8s pods")
 		self._discover_k8s_namespaces()		
+		logger.debug("Got k8s namespaces")
 		self._discover_k8s_networks()
+		logger.debug("Got k8s networks")
 		self._discover_pod_networks()
+		logger.debug("Got k8s pod networks")
 #self._discover_k8s_nodes() We don't create services for nodes, since these should be created by another Actuator
 
 	def discover_links(self):

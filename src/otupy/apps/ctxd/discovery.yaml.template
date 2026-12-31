@@ -4,6 +4,8 @@ loop: 1 # -1: forever, 0: no run, >0: number of runs
 append_thread_id: True # Append a trailing thread number to the "name"
 xbom_format: "ctxd" # Allowed values: "ctxd", "cyclonedx"
 xbom_encoding: "json" # Allowed values: "json", "yaml", "cbor", "xml" (might not be supported by implementations)
+xbom_version: 1 # Start version for creating merged bom from collected boms (automatically updated only for non-api version
+xbom_merge: False # Merge collected boms into a common bom (work in progress, full and clean merging not yet supported)
 recursive: True # Recursively inspect service chains from one or more root services
 publishers:
   mongodb:

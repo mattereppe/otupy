@@ -27,7 +27,8 @@ class CtxdXbom(Xbom):
 
 	format = XbomFormat.ctxd
 
-	def create(self, services: ArrayOf(Service) = [], links: ArrayOf(Link) = [], consumer: Consumer=None) -> any:
+	@classmethod
+	def create(cls, services: ArrayOf(Service) = None, links: ArrayOf(Link) = None, consumer: Consumer=None) -> any:
 		""" Create the Xbom
 
 			Creates a Ctxd Xbom from the list of Services and Links.
@@ -38,40 +39,57 @@ class CtxdXbom(Xbom):
 			:param consumer: The actuator that is generating this Xbom.
 			:return: Return the Xbom created.
 		"""
-		self.xbom = Ctxd()
-		self.xbom['services'] = ArrayOf(ServiceData)()
-		self.xbom['links'] = ArrayOf(LinkData)()
+
+		# Do not put the following as default arguments: they are evaluated only once
+		# and the list is the same for multiple instances!!!
+		if services is None:
+			services = []
+		if links is None:
+			links = []
+
+		xbom = Ctxd()
+		xbom['services'] = ArrayOf(ServiceData)()
+		xbom['links'] = ArrayOf(LinkData)()
 		for s in services:
-			self.xbom['services'].append(ServiceData(service=copy.deepcopy(s), source=copy.deepcopy(consumer)))
+			xbom['services'].append(ServiceData(service=copy.deepcopy(s), source=copy.deepcopy(consumer)))
 		for l in links:
-			self.xbom['links'].append(LinkData(link=l, source=consumer))
+			xbom['links'].append(LinkData(link=l, source=consumer))
 		
-		self.xbom['date'] = DateTime()
+		xbom['date'] = DateTime()
 		try:
-			self.xbom['creator'] = consumer.actuator['asset_id'] + "@" + str(consumer.host)
+			xbom['creator'] = consumer.actuator['asset_id'] + "@" + str(consumer.host)
 		except:
-			self.xbom['creator'] = "unkwnon"
-		self.xbom['jsonschema'] = JSONSCHEMA
+			xbom['creator'] = "unkwnon"
+		xbom['jsonschema'] = JSONSCHEMA
 
-		return self.xbom
+		return cls( [xbom] )
 
-	def merge(self, other: Xbom):
+
+	def merge(self, creator: str = "Xbom merger", timestamp: int = None, version: int = None) -> any:
 		""" Merge Xboms
 
-			Copy the elements of the provided Xbom into the current object.
-			Raise an exception if the two formats are different.
+			Move all elements into the first one. No explicit merging or editing or elements is done (yet).
 			
-			:param other: The Xbom to be merged
+			:param creator: An identifier of the process/user that merged the xboms. 
+			:param timestamp: Unix timestamp to set (current time if not provided).
+			:param version: Version number. Not used in the current implementation.
 		"""
-		assert self.format == other.format, "Merging is only possible with xbom using the same format"
-		assert hasattr(self, 'xbom') and hasattr(other, 'xbom'), "Xbom(s) must be initialized"
+		for x in self.xboms[1:]:
+			for c in 'services', 'links':
+				for o in x[c]:
+					self.xboms[0][c].append(o)
 
-		for c in 'services', 'links':
-			for o in other.xbom[c]:
-				self.xbom[c].append(copy.deepcopy(o))
+		del self.xboms[1:]
+
+		self.xboms[0]['creator'] = creator
+		if timestamp is None:
+			timestamp = DateTime()
+		# No version number in the current ctxd schema.
+
+		return self.xboms[0]
 
 
-	def serialize(self, encoding: XbomEncoding) -> str:
+	def serialize(self, encoding: XbomEncoding) -> list[str]:
 		""" Serialize the Xbom
 
 			Serializes the Xbom in the provided encoding scheme.
@@ -80,15 +98,16 @@ class CtxdXbom(Xbom):
 			:param encoding: The serialization scheme to be used. 
 			:return: A string containing the encoded Xbom.
 		"""
-		if self.xbom:
-			encoder = Encoders[encoding.name].value
-			return encoder.encode(self.xbom)
-		else:
-			return ""
+		res = []
+		encoder = Encoders[encoding.name].value
+		for x in self.xboms:
+			res.append( encoder.encode(x) )
+
+		return res
 
 
-	def deserialize(self, xbom: str, encoding: XbomEncoding) -> any:
-		""" Deserialize a Xbom
+	def deserialize(self, xboms: list[str], encoding: XbomEncoding) -> any:
+		""" Deserialize a Xbom list
 
 			Deserialises a Xbom, stores it internally and returns the Xbom in its
 			format, using the class registered in otupy for that format. 
@@ -99,24 +118,26 @@ class CtxdXbom(Xbom):
 			:return: The Xbom in its native format.
 		"""
 		encoder = Encoders[encoding.name].value
-		print("Encoder: ", encoder)
-		self.xbom = encoder.decode(xbom, Ctxd)
-		return self.xbom
+		for x in xboms:
+			self.xboms.append( encoder.decode(x, Ctxd) )
 
-	def get_consumers(self):
+		return self.xboms
+
+	def get_refs(self):
 		""" Retrieve additional consumers from links 
 	
 			:return: A list of consumers found in the links' peers
 		"""
 		consumers = []
-		for l in self.xbom['links']:
-			if l.link.peers:
-				for p in l.link.peers:
-					if p.consumer:
-						new_consumer = vars(p.consumer)
-						if new_consumer not in consumers:
-							consumers.append(new_consumer)
-					
+		for x in self.xboms:
+			for l in x['links']:
+				if l.link.peers:
+					for p in l.link.peers:
+						if p.consumer:
+							new_consumer = vars(p.consumer)
+							if new_consumer not in consumers:
+								consumers.append(new_consumer)
+						
 		return consumers
 
 	def summary(self) -> str:
@@ -125,21 +146,23 @@ class CtxdXbom(Xbom):
 		try:
 			tot_services = 0
 			tot_links = 0
-			for item in self.xbom.get('services', []):
-				sub=""
-				if item.service.subservices is not None:
-					for s in item.service.subservices:
-						sub+=str(s)+","
-				res = res + f"Service: {item.service.sid} [{item.service.name}] {{{sub}}}\n"
-				tot_services = tot_services+1
-			for item in self.xbom.get('links', []):
-				peers=""
-				if item.link.peers is not None:
-					for p in item.link.peers:
-						peers+=str(p.sid)+"@"+str(p.consumer)+" ["+str(p.role)+"], "
-				res = res + f"Link: {item.link.sid} [{item.link.role}] -- ({item.link.link_type}) --> {peers}\n"
-				tot_links = tot_links+1
-			res = res + f"Found {tot_services} service(s), {tot_links} link(s)"
+			for x in self.xboms:
+				res += "bom: " + x.metadata.component.bom_ref if x.metadata and x.metadata.component else " unknown\n"
+				for item in x.get('services', []):
+					sub=""
+					if item.service.subservices is not None:
+						for s in item.service.subservices:
+							sub+=str(s)+","
+					res = res + f"\tService: {item.service.sid} [{item.service.name}] {{{sub}}}\n"
+					tot_services = tot_services+1
+				for item in x.get('links', []):
+					peers=""
+					if item.link.peers is not None:
+						for p in item.link.peers:
+							peers+=str(p.sid)+"@"+str(p.consumer)+" ["+str(p.role)+"], "
+					res = res + f"\tLink: {item.link.sid} [{item.link.role}] -- ({item.link.link_type}) --> {peers}\n"
+					tot_links = tot_links+1
+				res = res + f"\t *** Found {tot_services} service(s), {tot_links} link(s)\n"
 		except Exception as e:
 			logger.error("Unable to summarize bom content: %s", e)
 			res = "No service/link found!"

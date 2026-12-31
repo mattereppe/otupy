@@ -15,6 +15,8 @@ from argparse import ArgumentParser
 from glob import glob
 from os.path import dirname
 from yaml import safe_load
+from ruamel.yaml import YAML
+from pathlib import Path
 
 import logging
 import logging.config
@@ -78,6 +80,13 @@ def main() -> None:
 	else:
 		logger.debug("Starting discovery")
 		start_discovery(config)	
+		
+		# Save xbom_version back to file
+		yaml = YAML()
+		yaml.preserve_quotes = True
+		new_config = yaml.load(Path(args.config))
+		new_config["xbom_version"] = config.get("xbom_version", 1)
+		yaml.dump(new_config, Path(args.config))
 						
 if __name__ == "__main__":
 	main()

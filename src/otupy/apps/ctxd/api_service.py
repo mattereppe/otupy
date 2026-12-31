@@ -27,7 +27,7 @@ from otupy.apps.ctxd.defaults import parse_and_default
 
 logger = logging.getLogger(__name__)
 
-SAFE_CONFIG_KEYS=['name', 'loop', 'frequency', 'publishers', 'services' ]
+SAFE_CONFIG_KEYS=['name', 'loop', 'frequency', 'publishers', 'services', 'xbom_merge', 'xbom_version']
 
 def api_listen(config: dict) -> None:
 	""" Listen for HTTP connections

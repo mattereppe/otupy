@@ -322,14 +322,14 @@ class XBOMActuator:
 		# Create the xbom
 		format = cmd.args.get('format', DEFAULT_XBOM_FORMAT.name)
 		logger.debug("Creating xbom %s", format)
-		bom = otupy.models.xbom.Xbom.get(format)()
+		bom = otupy.models.xbom.Xbom.getClass(format)()
 		logger.debug("Creating xbom with %s", type(bom))
 		if not bom:
 			logger.error("Unsupported xbom format: %s", format)
 			return Response(status=StatusCode.BADREQUEST, status_text=f"Unsupported xbom format: {format}")
 
 		consumer = Consumer(**self.consumer, profile=self.profile, actuator=self.specifiers)
-		bom.create(services=self.services, links=self.links, consumer=consumer)
+		bom.add( bom.create(services=self.services, links=self.links, consumer=consumer) )
 
 		encoding = cmd.args.get('encoding', DEFAULT_XBOM_ENCODING)
 		logger.debug("Encoding xbom as %s", encoding)
@@ -338,7 +338,7 @@ class XBOMActuator:
 			serialized_bom = bom.serialize(encoding)
 			return  Response(status=StatusCode.OK, 
 								status_text=StatusCodeDescription[StatusCode.OK], 
-								results= xbom.Results(format=format, encoding=encoding, boms=[serialized_bom]))
+								results= xbom.Results(format=format, encoding=encoding, boms=serialized_bom))
 		except Exception as e:
 			logger.error("Unable to serialize: %s", e)
 			return Response(status=StatusCode.INTERNALERROR, 
