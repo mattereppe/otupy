@@ -15,6 +15,7 @@
 
 	If your want to run the discovery service in a Kubernetes cluster, follow these :doc:`specific instructions </manifests/discovery-kubernetes>`.
 
+	A quick demonstration of Context Discovery can be set up locally using the XBOM file actuator and an existing dataset, without deploying the underlying infrastructure or its monitoring agents. See the :doc:`step-by-step instructions </examples/discovery-demo>`.
 
 
 	Configuration
